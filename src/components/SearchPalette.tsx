@@ -105,6 +105,7 @@ export default function SearchPalette() {
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search todos and events"
           placeholder="Search todos and events…"
           className="w-full border-b border-black/[.08] bg-transparent px-4 py-3 text-sm outline-none dark:border-white/[.145]"
         />

@@ -137,6 +137,7 @@ export default function AccountPanel() {
             autoComplete="off"
             value={pushoverKey}
             onChange={(e) => setPushoverKey(e.target.value)}
+            aria-label="Pushover user key"
             placeholder={account.hasPushover ? "Replace user key" : "Pushover user key"}
             required
             className={`${fieldClass} flex-1`}
@@ -146,6 +147,7 @@ export default function AccountPanel() {
             autoComplete="current-password"
             value={pushoverPassword}
             onChange={(e) => setPushoverPassword(e.target.value)}
+            aria-label="Current password"
             placeholder="Current password"
             required
             className={`${fieldClass} flex-1`}
@@ -181,6 +183,7 @@ export default function AccountPanel() {
             autoComplete="current-password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
+            aria-label="Current password"
             placeholder="Current password"
             required
             className={`${fieldClass} flex-1`}
@@ -190,6 +193,7 @@ export default function AccountPanel() {
             autoComplete="new-password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
+            aria-label="New password"
             placeholder="New password (8+ characters)"
             minLength={8}
             required

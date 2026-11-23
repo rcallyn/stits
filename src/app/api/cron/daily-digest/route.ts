@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import {
   expandRecurringEvents,
-  formatEventTime,
   isEventOnDate,
   ScheduleEvent,
 } from "@/lib/schedule";
 import { isOverdue, Todo } from "@/lib/todos";
 import { sendPushoverNotification } from "@/lib/pushover";
+import { formatDigest } from "@/lib/digest";
 import { quoteOfTheDay } from "@/lib/quotes";
 import { runCanvasSync } from "@/lib/canvasSync";
 import { timingSafeEqual } from "@/lib/session";
@@ -91,27 +91,7 @@ async function buildDigest(userId: string, today: string) {
     .sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""));
 
   const quote = quoteOfTheDay(today);
-  const lines: string[] = [`"${quote.text}" — ${quote.author}`, ""];
-  if (todayEvents.length === 0) {
-    lines.push("No events today.");
-  } else {
-    for (const event of todayEvents.slice(0, 10)) {
-      lines.push(event.time ? `${formatEventTime(event.time)} ${event.title}` : `All day: ${event.title}`);
-    }
-    if (todayEvents.length > 10) lines.push(`+${todayEvents.length - 10} more`);
-  }
-
-  if (dueTodos.length > 0) {
-    lines.push("");
-    lines.push("Todos:");
-    for (const todo of dueTodos.slice(0, 8)) {
-      const overdue = isOverdue(todo);
-      lines.push(`${overdue ? "⚠ " : ""}${todo.title}${overdue ? " (overdue)" : ""}`);
-    }
-    if (dueTodos.length > 8) lines.push(`+${dueTodos.length - 8} more`);
-  }
-
-  return lines.join("\n");
+  return formatDigest(quote, todayEvents, dueTodos);
 }
 
 export async function GET(req: NextRequest) {

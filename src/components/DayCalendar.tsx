@@ -7,6 +7,7 @@ import {
   ScheduleEventKind,
   eventDurationMinutes,
   formatEventTime,
+  formatHour,
   layoutDayEvents,
   minutesToTime,
   scheduleEventKind,
@@ -734,10 +735,4 @@ function minutesFromClientY(
   const rawMinutes = rangeStartMinutes + offsetY / PX_PER_MINUTE;
   const snapped = Math.round(rawMinutes / SNAP_MINUTES) * SNAP_MINUTES;
   return Math.max(rangeStartMinutes, Math.min(rangeEndMinutes - MIN_DURATION_MINUTES, snapped));
-}
-
-function formatHour(hour: number) {
-  const period = hour < 12 ? "AM" : "PM";
-  const displayHour = hour % 12 === 0 ? 12 : hour % 12;
-  return `${displayHour} ${period}`;
 }

@@ -16,6 +16,7 @@ import {
   timeToMinutes,
   todayISODate,
   truncateForTitle,
+  formatHour,
 } from "@/lib/schedule";
 
 function ev(partial: Partial<ScheduleEvent> & { id: string; date: string }): ScheduleEvent {
@@ -323,5 +324,19 @@ describe("formatEventTime", () => {
       }),
     );
     expect(out).toContain("05");
+  });
+});
+
+describe("formatHour", () => {
+  it("labels midnight and noon as 12", () => {
+    expect(formatHour(0)).toBe("12 AM");
+    expect(formatHour(12)).toBe("12 PM");
+  });
+
+  it("uses AM before noon and PM from noon", () => {
+    expect(formatHour(1)).toBe("1 AM");
+    expect(formatHour(11)).toBe("11 AM");
+    expect(formatHour(13)).toBe("1 PM");
+    expect(formatHour(23)).toBe("11 PM");
   });
 });

@@ -252,3 +252,10 @@ export function expandRecurringEvents(
   }
   return result;
 }
+
+/** Label for an hour-of-day gutter row, e.g. 0 -> "12 AM", 13 -> "1 PM". */
+export function formatHour(hour: number): string {
+  const period = hour < 12 ? "AM" : "PM";
+  const displayHour = hour % 12 === 0 ? 12 : hour % 12;
+  return `${displayHour} ${period}`;
+}

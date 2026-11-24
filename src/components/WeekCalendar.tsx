@@ -9,6 +9,7 @@ import {
   eventDurationMinutes,
   expandRecurringEvents,
   formatEventTime,
+  formatHour,
   isEventOnDate,
   layoutDayEvents,
   minutesToTime,
@@ -289,10 +290,4 @@ export default function WeekCalendar({
       </div>
     </div>
   );
-}
-
-function formatHour(hour: number) {
-  const period = hour < 12 ? "AM" : "PM";
-  const displayHour = hour % 12 === 0 ? 12 : hour % 12;
-  return `${displayHour} ${period}`;
 }

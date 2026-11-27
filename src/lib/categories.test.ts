@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, CATEGORY_LIST, isCategory } from "@/lib/categories";
+import {
+  CATEGORIES,
+  CATEGORY_LIST,
+  DEFAULT_CATEGORY_ORDER,
+  isCategory,
+  moveCategoryInOrder,
+  resolveCategoryOrder,
+  type Category,
+} from "@/lib/categories";
 
 describe("isCategory", () => {
   it("accepts every built-in category key", () => {
@@ -24,5 +32,49 @@ describe("isCategory", () => {
 describe("CATEGORY_LIST", () => {
   it("lists every category once", () => {
     expect(CATEGORY_LIST.map(([key]) => key).sort()).toEqual(Object.keys(CATEGORIES).sort());
+  });
+});
+
+describe("resolveCategoryOrder", () => {
+  it("uses the default order when nothing is saved", () => {
+    expect(resolveCategoryOrder([])).toEqual(DEFAULT_CATEGORY_ORDER);
+  });
+
+  it("keeps a saved order and appends categories missing from it", () => {
+    const result = resolveCategoryOrder(["school", "house"]);
+    expect(result.slice(0, 2)).toEqual(["school", "house"]);
+    expect([...result].sort()).toEqual([...DEFAULT_CATEGORY_ORDER].sort());
+  });
+
+  it("drops unknown keys", () => {
+    const result = resolveCategoryOrder(["gym" as Category, "other"]);
+    expect(result).not.toContain("gym");
+    expect(result[0]).toBe("other");
+    expect(result).toHaveLength(DEFAULT_CATEGORY_ORDER.length);
+  });
+});
+
+describe("moveCategoryInOrder", () => {
+  it("moves the dragged key onto the target's position", () => {
+    expect(moveCategoryInOrder(["rush", "career", "school"], "school", "rush")).toEqual(["school", "rush", "career"]);
+    expect(moveCategoryInOrder(["rush", "career", "school"], "rush", "school")).toEqual(["career", "school", "rush"]);
+  });
+
+  it("starts from the default order when none is saved", () => {
+    const next = moveCategoryInOrder([], "lloyd", "rush");
+    expect(next?.[0]).toBe("lloyd");
+    expect(next).toHaveLength(DEFAULT_CATEGORY_ORDER.length);
+  });
+
+  it("returns null for the same key or keys not in the order", () => {
+    expect(moveCategoryInOrder(["rush", "career"], "rush", "rush")).toBeNull();
+    expect(moveCategoryInOrder(["rush", "career"], "school", "rush")).toBeNull();
+    expect(moveCategoryInOrder(["rush", "career"], "rush", "school")).toBeNull();
+  });
+
+  it("does not mutate the input", () => {
+    const input: Category[] = ["rush", "career"];
+    moveCategoryInOrder(input, "career", "rush");
+    expect(input).toEqual(["rush", "career"]);
   });
 });

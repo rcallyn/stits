@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMonthGrid, monthLabel, shiftMonth, startOfWeek, weekDates, WEEKDAY_LETTERS } from "@/lib/monthGrid";
+import { buildMonthGrid, formatWeekRangeLabel, monthLabel, shiftMonth, startOfWeek, weekDates, WEEKDAY_LETTERS } from "@/lib/monthGrid";
 
 describe("buildMonthGrid", () => {
   it("returns full Sun-Sat weeks padded with adjacent-month days", () => {
@@ -87,5 +87,19 @@ describe("monthLabel / WEEKDAY_LETTERS", () => {
   it("has one letter per weekday, starting on Sunday", () => {
     expect(WEEKDAY_LETTERS).toHaveLength(7);
     expect(WEEKDAY_LETTERS[0]).toBe("S");
+  });
+});
+
+describe("formatWeekRangeLabel", () => {
+  it("formats a same-month week", () => {
+    expect(formatWeekRangeLabel("2026-10-18", "2026-10-24", "en-US")).toBe("Oct 18 – Oct 24");
+  });
+
+  it("formats a week spanning months and years", () => {
+    expect(formatWeekRangeLabel("2026-12-27", "2027-01-02", "en-US")).toBe("Dec 27 – Jan 2");
+  });
+
+  it("reads dates as local calendar days, not UTC", () => {
+    expect(formatWeekRangeLabel("2026-03-08", "2026-03-14", "en-US")).toBe("Mar 8 – Mar 14");
   });
 });

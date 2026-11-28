@@ -56,3 +56,13 @@ export function weekDates(date: string): string[] {
   const [y, m, d] = startOfWeek(date).split("-").map(Number);
   return Array.from({ length: 7 }, (_, i) => isoFromDate(new Date(y, m - 1, d + i)));
 }
+
+// "Oct 18 – Oct 24" style label for a week header. Dates are YYYY-MM-DD and
+// are read as local calendar dates (not UTC) so the label never shifts a day.
+export function formatWeekRangeLabel(start: string, end: string, locale?: string): string {
+  const label = (iso: string) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(locale, { month: "short", day: "numeric" });
+  };
+  return `${label(start)} – ${label(end)}`;
+}

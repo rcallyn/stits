@@ -30,21 +30,7 @@ import AssignmentsPanel from "@/components/AssignmentsPanel";
 import WeekCalendar from "@/components/WeekCalendar";
 import { ListSkeleton, SkeletonLine } from "@/components/Skeleton";
 import { resolveColor } from "@/lib/itemColor";
-import { weekDates } from "@/lib/monthGrid";
-
-function formatWeekRangeLabel(start: string, end: string) {
-  const [sy, sm, sd] = start.split("-").map(Number);
-  const [ey, em, ed] = end.split("-").map(Number);
-  const startLabel = new Date(sy, sm - 1, sd).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
-  const endLabel = new Date(ey, em - 1, ed).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
-  return `${startLabel} – ${endLabel}`;
-}
+import { formatWeekRangeLabel, weekDates } from "@/lib/monthGrid";
 
 export default function Home() {
   const { events, loaded: eventsLoaded, addEvent, updateEvent, removeEvent } = useScheduleEvents();

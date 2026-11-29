@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { applyBackup, buildLocalStorageBackup, buildServerBackup, isBackupData, type BackupData } from "@/lib/backup";
+import {
+  applyBackup,
+  buildLocalStorageBackup,
+  buildServerBackup,
+  downloadBackup,
+  importLocalStorageBackup,
+  isBackupData,
+  type BackupData,
+} from "@/lib/backup";
 import { REPLACE_CONFIRMATION } from "@/lib/schemas";
 
 afterEach(() => {
@@ -137,5 +145,60 @@ describe("buildServerBackup", () => {
     expect(backup.categoryColors).toEqual({});
     expect(backup.categoryLabels).toEqual({});
     expect(backup.categoryOrder).toEqual([]);
+  });
+});
+
+describe("downloadBackup", () => {
+  it("saves the server data as a dated, pretty-printed JSON file", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-03-04T12:00:00Z"));
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => ({
+          json: async () => (url === "/api/todos" ? { todos: [{ id: "t1" }] } : {}),
+        })),
+      );
+      const anchor = { href: "", download: "", click: vi.fn() };
+      vi.stubGlobal("document", { createElement: vi.fn(() => anchor) });
+      let blob: Blob | undefined;
+      const createObjectURL = vi.fn((b: Blob) => {
+        blob = b;
+        return "blob:backup";
+      });
+      const revokeObjectURL = vi.fn();
+      vi.stubGlobal("URL", { createObjectURL, revokeObjectURL });
+
+      await downloadBackup();
+
+      expect(anchor.download).toBe("stits-backup-2026-03-04.json");
+      expect(anchor.href).toBe("blob:backup");
+      expect(anchor.click).toHaveBeenCalledTimes(1);
+      expect(revokeObjectURL).toHaveBeenCalledWith("blob:backup");
+      expect(blob?.type).toBe("application/json");
+      const text = await blob!.text();
+      expect(text).toContain("\n  ");
+      expect(JSON.parse(text).todos).toEqual([{ id: "t1" }]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("importLocalStorageBackup", () => {
+  it("posts the browser's data without replace or a confirmation, then reloads", async () => {
+    stubStorage({ "stits:todos": JSON.stringify([{ id: "t1" }]) });
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await importLocalStorageBackup();
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/migrate");
+    const body = JSON.parse(init.body);
+    expect(body.replace).toBe(false);
+    expect(body).not.toHaveProperty("confirm");
+    expect(body.todos).toEqual([{ id: "t1" }]);
+    expect(window.location.reload).toHaveBeenCalled();
   });
 });

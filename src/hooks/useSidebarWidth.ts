@@ -7,8 +7,16 @@ export const MIN_SIDEBAR_WIDTH = 220;
 export const MAX_SIDEBAR_WIDTH = 480;
 const DEFAULT_WIDTH = 288;
 
-function clamp(next: number): number {
+export function clampSidebarWidth(next: number): number {
   return Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, next));
+}
+
+// Turns a raw localStorage value into a usable width, or null when it's
+// missing, non-numeric or non-positive.
+export function parseStoredSidebarWidth(raw: string | null): number | null {
+  if (raw === null) return null;
+  const stored = Number(raw);
+  return Number.isFinite(stored) && stored > 0 ? clampSidebarWidth(stored) : null;
 }
 
 let width = DEFAULT_WIDTH;
@@ -20,15 +28,15 @@ function emit() {
 }
 
 function setWidth(next: number) {
-  width = clamp(next);
+  width = clampSidebarWidth(next);
   window.localStorage.setItem(STORAGE_KEY, String(width));
   emit();
 }
 
 function ensureHydrated() {
   if (hydrated || typeof window === "undefined") return;
-  const stored = Number(window.localStorage.getItem(STORAGE_KEY));
-  if (Number.isFinite(stored) && stored > 0) width = clamp(stored);
+  const stored = parseStoredSidebarWidth(window.localStorage.getItem(STORAGE_KEY));
+  if (stored !== null) width = stored;
   hydrated = true;
   emit();
 }

@@ -271,6 +271,60 @@ describe("expandRecurringEvents", () => {
     const out = expandRecurringEvents(events, "2026-09-01", "2026-09-03");
     expect(out.map((e) => e.date)).toEqual(["2026-09-01", "2026-09-02", "2026-09-03"]);
   });
+
+  it("keeps interval alignment when fast-forwarding to a later range", () => {
+    // Every 3 days from Jan 1 (Sep 1 is day 243, a multiple of 3).
+    const daily = [ev({ id: "a", date: "2026-01-01", recurrence: { freq: "daily", interval: 3 } })];
+    const outDaily = expandRecurringEvents(daily, "2026-09-01", "2026-09-10");
+    expect(outDaily.map((e) => e.date)).toEqual(["2026-09-01", "2026-09-04", "2026-09-07", "2026-09-10"]);
+
+    // Every 2 weeks from a Tuesday stays on that weekday and cadence.
+    const weekly = [ev({ id: "b", date: "2026-01-06", recurrence: { freq: "weekly", interval: 2 } })];
+    const outWeekly = expandRecurringEvents(weekly, "2026-09-01", "2026-09-30");
+    expect(outWeekly.map((e) => e.date)).toEqual(["2026-09-01", "2026-09-15", "2026-09-29"]);
+  });
+
+  it("emits nothing for a series that starts after the range or ended before it", () => {
+    const later = [ev({ id: "a", date: "2026-10-01", recurrence: { freq: "weekly", interval: 1 } })];
+    expect(expandRecurringEvents(later, "2026-09-01", "2026-09-30")).toEqual([]);
+
+    const ended = [
+      ev({
+        id: "b",
+        date: "2026-01-01",
+        recurrence: { freq: "daily", interval: 1, until: "2026-02-01" },
+      }),
+    ];
+    expect(expandRecurringEvents(ended, "2026-09-01", "2026-09-30")).toEqual([]);
+  });
+
+  it("supports a monthly interval greater than one", () => {
+    const events = [
+      ev({ id: "a", date: "2026-01-15", recurrence: { freq: "monthly", interval: 2 } }),
+    ];
+    const out = expandRecurringEvents(events, "2026-01-01", "2026-12-31");
+    expect(out.map((e) => e.date)).toEqual([
+      "2026-01-15",
+      "2026-03-15",
+      "2026-05-15",
+      "2026-07-15",
+      "2026-09-15",
+      "2026-11-15",
+    ]);
+  });
+
+  it("treats a zero interval as one and ignores endDate on recurring events", () => {
+    const events = [
+      ev({
+        id: "a",
+        date: "2026-09-01",
+        endDate: "2026-09-03",
+        recurrence: { freq: "daily", interval: 0 },
+      }),
+    ];
+    const out = expandRecurringEvents(events, "2026-09-01", "2026-09-03");
+    expect(out.map((e) => e.date)).toEqual(["2026-09-01", "2026-09-02", "2026-09-03"]);
+  });
 });
 
 describe("todayISODate", () => {

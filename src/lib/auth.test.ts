@@ -20,7 +20,9 @@ vi.mock("@/lib/rateLimit", () => ({
 }));
 vi.mock("@/lib/password", () => ({ verifyPassword: verifyMock }));
 
-import { checkCurrentPassword, normalizeEmail, requireAdmin, requireUser } from "@/lib/auth";
+import { NextResponse } from "next/server";
+import { checkCurrentPassword, normalizeEmail, requireAdmin, requireUser, setSessionCookie } from "@/lib/auth";
+import { SESSION_COOKIE_MAX_AGE_SECONDS, SESSION_COOKIE_NAME } from "@/lib/session";
 
 const req = { cookies: { get: () => ({ value: "cookie" }) } } as unknown as NextRequest;
 
@@ -141,5 +143,29 @@ describe("checkCurrentPassword", () => {
     expect(res?.headers.get("Retry-After")).toBe("42");
     expect(sqlMock).not.toHaveBeenCalled();
     expect(recordMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("setSessionCookie", () => {
+  it("sets a signed, httpOnly, lax, path-wide cookie that carries the user id and version", async () => {
+    vi.stubEnv("SESSION_SECRET", "test-secret-value");
+    try {
+      const res = NextResponse.json({});
+      const userId = "123e4567-e89b-12d3-a456-426614174000";
+      await setSessionCookie(res, userId, 7);
+      const cookie = res.cookies.get(SESSION_COOKIE_NAME);
+      expect(cookie).toMatchObject({
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
+      });
+      const claims = await (await vi.importActual<typeof import("@/lib/session")>("@/lib/session")).getSessionClaims(
+        cookie?.value
+      );
+      expect(claims).toEqual({ userId, version: 7 });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

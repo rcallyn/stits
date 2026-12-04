@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildDemoData, DEMO_CATEGORY_LABELS } from "@/lib/demo/demoData";
+import { buildDemoData, DEMO_CATEGORY_LABELS, DEMO_SETTINGS } from "@/lib/demo/demoData";
 import { handleDemoRequest } from "@/lib/demo/demoApi";
 import { parseQuickAddOffline } from "@/lib/demo/demoQuickAdd";
 import { expandRecurringEvents } from "@/lib/schedule";
 import { weekDates } from "@/lib/monthGrid";
+import { CATEGORY_LIST } from "@/lib/categories";
+import { dateSchema, timeSchema } from "@/lib/schemas";
 
 // 2026-10-21 is a Wednesday.
 const TODAY = "2026-10-21";
@@ -26,6 +28,26 @@ describe("buildDemoData", () => {
     for (const event of data.events) {
       if (event.todoId) expect(ids).toContain(event.todoId);
     }
+  });
+
+  it("gives every todo and event a unique id", () => {
+    const ids = [...data.todos, ...data.events].map((item) => item.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("uses valid dates and times that the real schemas accept", () => {
+    for (const event of data.events) {
+      expect(dateSchema.safeParse(event.date).success).toBe(true);
+      expect(timeSchema.safeParse(event.time).success).toBe(true);
+      if (event.endTime) expect(timeSchema.safeParse(event.endTime).success).toBe(true);
+      if (event.endTime && event.time) expect(event.endTime > event.time).toBe(true);
+    }
+  });
+
+  it("orders and labels exactly the app's categories", () => {
+    const keys = CATEGORY_LIST.map(([key]) => key).sort();
+    expect([...DEMO_SETTINGS.categoryOrder].sort()).toEqual(keys);
+    expect(Object.keys(DEMO_CATEGORY_LABELS).sort()).toEqual(keys);
   });
 
   it("labels every category with an everyday name", () => {

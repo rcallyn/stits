@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isOverdue, sortTodos, splitDueLater, splitVisible, subtaskProgress, Todo } from "@/lib/todos";
+import { isOverdue, sortTodos, splitDueLater, splitVisible, subtaskProgress, Todo, todoStats } from "@/lib/todos";
 
 function todo(partial: Partial<Todo> & { id: string }): Todo {
   return { title: "t", done: false, ...partial };
@@ -124,5 +124,22 @@ describe("splitVisible with short lists", () => {
 
   it("returns empty lists for no todos", () => {
     expect(splitVisible([], "2026-10-12")).toEqual({ visible: [], hidden: [] });
+  });
+});
+
+describe("todoStats", () => {
+  it("counts open todos and those completed on or after the cutoff date", () => {
+    const todos = [
+      todo({ id: "a" }),
+      todo({ id: "b", done: true, completedAt: "2026-08-26T00:00:00.000Z" }), // on the cutoff day
+      todo({ id: "c", done: true, completedAt: "2026-08-25T23:59:59.000Z" }), // before
+      todo({ id: "d", done: true, completedAt: "2026-09-01T12:00:00.000Z" }),
+      todo({ id: "e", done: true }), // done with no timestamp
+    ];
+    expect(todoStats(todos, "2026-08-26")).toEqual({ open: 1, completedSince: 2 });
+  });
+
+  it("returns zeros for an empty list", () => {
+    expect(todoStats([], "2026-08-26")).toEqual({ open: 0, completedSince: 0 });
   });
 });

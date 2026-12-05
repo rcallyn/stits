@@ -83,3 +83,18 @@ export function sortTodos(todos: Todo[]): Todo[] {
     return a.dueDate.localeCompare(b.dueDate);
   });
 }
+
+/**
+ * Dashboard counts: todos still open, and todos completed on or after
+ * `sinceDate` (an ISO date; `completedAt` is an ISO timestamp, so a plain
+ * string comparison against the date is correct).
+ */
+export function todoStats(
+  todos: Pick<Todo, "done" | "completedAt">[],
+  sinceDate: string
+): { open: number; completedSince: number } {
+  return {
+    open: todos.filter((t) => !t.done).length,
+    completedSince: todos.filter((t) => t.completedAt && t.completedAt >= sinceDate).length,
+  };
+}

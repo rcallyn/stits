@@ -16,6 +16,7 @@ import {
 import { Category } from "@/lib/categories";
 import { useHoveredDropZone } from "@/hooks/useTodoDrag";
 import { ColorStyle, resolveColor } from "@/lib/itemColor";
+import { HOUR_HEIGHT, PX_PER_MINUTE, SNAP_MINUTES, minutesFromClientY } from "@/lib/calendarGeometry";
 
 const MOVE_THRESHOLD = 4; // px, below this a pointer down/up counts as a click
 
@@ -28,12 +29,9 @@ function blockClassFor(kind: ScheduleEventKind, color: ColorStyle): string {
   return color.solid;
 }
 
-const HOUR_HEIGHT = 48; // px
-const PX_PER_MINUTE = HOUR_HEIGHT / 60;
 const DEFAULT_START_HOUR = 7;
 const DEFAULT_END_HOUR = 21;
 const GUTTER_WIDTH = 44; // px
-const SNAP_MINUTES = 15;
 
 type Props = {
   date: string;
@@ -723,16 +721,4 @@ export default function DayCalendar({
       </div>
     </div>
   );
-}
-
-function minutesFromClientY(
-  clientY: number,
-  top: number,
-  rangeStartMinutes: number,
-  rangeEndMinutes: number
-) {
-  const offsetY = clientY - top;
-  const rawMinutes = rangeStartMinutes + offsetY / PX_PER_MINUTE;
-  const snapped = Math.round(rawMinutes / SNAP_MINUTES) * SNAP_MINUTES;
-  return Math.max(rangeStartMinutes, Math.min(rangeEndMinutes - MIN_DURATION_MINUTES, snapped));
 }

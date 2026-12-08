@@ -6,15 +6,7 @@ import { useTodos } from "@/hooks/useTodos";
 import { useScheduleEvents } from "@/hooks/useScheduleEvents";
 import { useJumpToDate } from "@/hooks/useJumpToDate";
 import { useSearchPalette } from "@/hooks/useSearchPalette";
-import { formatEventDate } from "@/lib/schedule";
-
-type Result = {
-  kind: "todo" | "event";
-  id: string;
-  title: string;
-  sub?: string;
-  date?: string;
-};
+import { searchItems, type SearchResult } from "@/lib/search";
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -56,28 +48,9 @@ export default function SearchPalette() {
     if (!isOpen) setQuery("");
   }
 
-  const results = useMemo<Result[]>(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
+  const results = useMemo(() => searchItems(todos, events, query), [query, todos, events]);
 
-    const todoResults: Result[] = todos
-      .filter((t) => t.title.toLowerCase().includes(q))
-      .slice(0, 6)
-      .map((t) => ({
-        kind: "todo",
-        id: t.id,
-        title: t.title,
-        sub: t.dueDate ? `Due ${formatEventDate(t.dueDate)}` : undefined,
-      }));
-    const eventResults: Result[] = events
-      .filter((e) => e.title.toLowerCase().includes(q))
-      .slice(0, 6)
-      .map((e) => ({ kind: "event", id: e.id, title: e.title, sub: formatEventDate(e.date), date: e.date }));
-
-    return [...todoResults, ...eventResults];
-  }, [query, todos, events]);
-
-  function handleSelect(result: Result) {
+  function handleSelect(result: SearchResult) {
     setOpen(false);
     if (result.kind === "todo") {
       router.push("/other");

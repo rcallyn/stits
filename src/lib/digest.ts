@@ -35,3 +35,22 @@ export function formatDigest(
 
   return lines.join("\n");
 }
+
+/**
+ * The hour (0-23) and ISO date (YYYY-MM-DD) in US Eastern time at `now`, used
+ * to decide whether the cron invocation landed on 7am ET.
+ */
+export function easternHourAndDate(now: Date = new Date()): { hour: number; isoDate: string } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  // "24" is what this formatter uses for midnight instead of "00".
+  const hour = Number(get("hour")) % 24;
+  return { hour, isoDate: `${get("year")}-${get("month")}-${get("day")}` };
+}

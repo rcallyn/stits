@@ -7,7 +7,7 @@ import {
 } from "@/lib/schedule";
 import { isOverdue, Todo } from "@/lib/todos";
 import { sendPushoverNotification } from "@/lib/pushover";
-import { formatDigest } from "@/lib/digest";
+import { easternHourAndDate, formatDigest } from "@/lib/digest";
 import { quoteOfTheDay } from "@/lib/quotes";
 import { runCanvasSync } from "@/lib/canvasSync";
 import { timingSafeEqual } from "@/lib/session";
@@ -39,21 +39,6 @@ type TodoRow = {
   done: boolean;
   due_date: string | null;
 };
-
-function currentEasternHourAndDate(): { hour: number; isoDate: string } {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/New_York",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    hour12: false,
-  }).formatToParts(new Date());
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  // "24" is what this formatter uses for midnight instead of "00".
-  const hour = Number(get("hour")) % 24;
-  return { hour, isoDate: `${get("year")}-${get("month")}-${get("day")}` };
-}
 
 // One user's digest: today's events (recurrences expanded) and todos due
 // today or overdue, under a quote of the day.
@@ -102,7 +87,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { hour, isoDate: today } = currentEasternHourAndDate();
+  const { hour, isoDate: today } = easternHourAndDate();
   if (hour !== TARGET_HOUR_ET) {
     return NextResponse.json({ skipped: true, reason: `hour ${hour} != ${TARGET_HOUR_ET}` });
   }

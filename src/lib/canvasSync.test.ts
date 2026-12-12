@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CanvasAssignment,
+  CanvasSyncError,
+  checkFeedUrl,
   isoToDateInZone,
   LinkedEvent,
   planCanvasSync,
@@ -146,5 +148,41 @@ describe("todayInZone", () => {
     expect(todayInZone("UTC")).toBe("2026-10-12");
     expect(todayInZone("America/Los_Angeles")).toBe("2026-10-11");
     expect(todayInZone("Pacific/Auckland")).toBe("2026-10-12");
+  });
+});
+
+describe("checkFeedUrl", () => {
+  it("accepts https instructure.com feeds, including subdomains", () => {
+    expect(checkFeedUrl("https://school.instructure.com/feeds/calendars/user_x.ics").hostname).toBe(
+      "school.instructure.com"
+    );
+    expect(checkFeedUrl("https://instructure.com/feed.ics").hostname).toBe("instructure.com");
+  });
+
+  it("trims whitespace and ignores hostname case", () => {
+    expect(checkFeedUrl("  https://School.Instructure.COM/feed.ics \n").hostname).toBe("school.instructure.com");
+  });
+
+  it("rejects unparseable input with a 400", () => {
+    try {
+      checkFeedUrl("not a url");
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toBeInstanceOf(CanvasSyncError);
+      expect((e as CanvasSyncError).status).toBe(400);
+    }
+  });
+
+  it.each([
+    "http://school.instructure.com/feed.ics",
+    "https://evil.com/feed.ics",
+    "https://instructure.com.evil.com/feed.ics",
+    "https://notinstructure.com/feed.ics",
+    "https://school.instructure.com@evil.com/feed.ics",
+    "https://169.254.169.254/latest/meta-data",
+    "https://localhost/feed.ics",
+    "file:///etc/passwd",
+  ])("rejects %s", (raw) => {
+    expect(() => checkFeedUrl(raw)).toThrow(CanvasSyncError);
   });
 });

@@ -148,7 +148,7 @@ export function planCanvasSync(input: {
   return plan;
 }
 
-function checkFeedUrl(raw: string): URL {
+export function checkFeedUrl(raw: string): URL {
   let url: URL;
   try {
     url = new URL(raw.trim());

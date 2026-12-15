@@ -335,6 +335,7 @@ export default function Home() {
                       type="checkbox"
                       checked={todo.done}
                       onChange={() => toggleTodo(todo.id)}
+                      aria-label={todo.done ? `Mark ${todo.title} not done` : `Mark ${todo.title} done`}
                       className="h-4 w-4 shrink-0"
                     />
                     <button

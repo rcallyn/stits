@@ -89,6 +89,29 @@ describe("planCanvasSync", () => {
     const old = { ...hw1Todo, dueDate: "2026-08-01" };
     expect(plan({ assignments: [], todos: [old] }).deleteTodoIds).toEqual([]);
   });
+
+  it("treats the sync window edges as inclusive when removing vanished todos", () => {
+    // TODAY is 2026-10-11: window is 14 days back (09-27) to 120 days forward (02-08).
+    const atStart = { ...hw1Todo, id: "a", canvasId: "c-a", dueDate: "2026-09-27" };
+    const beforeStart = { ...hw1Todo, id: "b", canvasId: "c-b", dueDate: "2026-09-26" };
+    const atEnd = { ...hw1Todo, id: "c", canvasId: "c-c", dueDate: "2027-02-08" };
+    const afterEnd = { ...hw1Todo, id: "d", canvasId: "c-d", dueDate: "2027-02-09" };
+    const result = plan({ assignments: [], todos: [atStart, beforeStart, atEnd, afterEnd] });
+    expect(result.deleteTodoIds).toEqual(["a", "c"]);
+  });
+
+  it("removes a vanished open todo that has no due date", () => {
+    const undated = { ...hw1Todo, dueDate: null };
+    expect(plan({ assignments: [], todos: [undated] }).deleteTodoIds).toEqual(["t1"]);
+  });
+
+  it("updates a todo whose title alone changed", () => {
+    const renamed = { ...hw1, title: "HW 1 (revised)" };
+    const events: LinkedEvent[] = [{ id: "e1", todoId: "t1", canvasId: hw1.canvasId, title: "HW 1", date: "2026-10-14" }];
+    const result = plan({ assignments: [renamed], todos: [hw1Todo], events });
+    expect(result.updateTodos).toEqual([{ id: "t1", title: "HW 1 (revised)", dueDate: "2026-10-14" }]);
+    expect(result.updateEvents).toEqual([{ id: "e1", title: "HW 1 (revised)", date: "2026-10-14" }]);
+  });
 });
 
 describe("isoToDateInZone", () => {

@@ -88,12 +88,23 @@ function handlePointerUp(e: PointerEvent) {
   if (zone) onDrop?.(todo, zone);
 }
 
+// The browser can cancel a pointer (e.g. a touch is taken over by a system
+// gesture); no pointerup follows, so without this the ghost would stay stuck.
+// A cancelled drag never drops.
+function handlePointerCancel() {
+  pendingStart = null;
+  if (!state) return;
+  state = null;
+  emit();
+}
+
 let listenersAttached = false;
 function ensureListeners() {
   if (listenersAttached || typeof window === "undefined") return;
   listenersAttached = true;
   window.addEventListener("pointermove", handlePointerMove);
   window.addEventListener("pointerup", handlePointerUp);
+  window.addEventListener("pointercancel", handlePointerCancel);
 }
 
 /**

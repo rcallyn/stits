@@ -15,7 +15,9 @@ export type IcsPlannerItem =
     };
 
 function unescapeIcsText(value: string): string {
-  return value.replace(/\\n/gi, " ").replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\\\/g, "\\");
+  // One pass, so an escaped backslash followed by "n" ("\\\\n") stays a
+  // literal backslash + "n" instead of being read as an escaped newline.
+  return value.replace(/\\([nN,;\\])/g, (_, c: string) => (c === "n" || c === "N" ? " " : c));
 }
 
 // Long lines are "folded" across multiple physical lines, each continuation

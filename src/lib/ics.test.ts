@@ -86,6 +86,13 @@ describe("parseIcs", () => {
     expect(items[0]).toMatchObject({ title: "a, b; c\\d e" });
   });
 
+  it("keeps a literal backslash followed by n (escaped backslash) instead of reading it as a newline", () => {
+    const items = parseIcs(
+      wrap("UID:event-assignment-6", "SUMMARY:C:\\\\new\\Nline", "DTSTART:20260905T140000Z"),
+    );
+    expect(items[0]).toMatchObject({ title: "C:\\new line" });
+  });
+
   it("accepts bare LF line endings and lowercase property names", () => {
     const feed = "BEGIN:VCALENDAR\nBEGIN:VEVENT\nuid:event-assignment-5\nsummary:Lowercase\ndtstart:20260905T140000Z\nEND:VEVENT\nEND:VCALENDAR";
     expect(parseIcs(feed)).toHaveLength(1);

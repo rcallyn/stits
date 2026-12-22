@@ -3,6 +3,7 @@ import {
   CanvasAssignment,
   CanvasSyncError,
   checkFeedUrl,
+  fetchFeedText,
   isoToDateInZone,
   LinkedEvent,
   planCanvasSync,
@@ -207,5 +208,74 @@ describe("checkFeedUrl", () => {
     "file:///etc/passwd",
   ])("rejects %s", (raw) => {
     expect(() => checkFeedUrl(raw)).toThrow(CanvasSyncError);
+  });
+});
+
+describe("fetchFeedText", () => {
+  const FEED = "https://school.instructure.com/feeds/calendars/user_x.ics";
+  const ICS = "BEGIN:VCALENDAR\nEND:VCALENDAR";
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function stubFetch(...responses: Response[]) {
+    const fetchMock = vi.fn();
+    for (const r of responses) fetchMock.mockResolvedValueOnce(r);
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  function redirect(location: string) {
+    return new Response(null, { status: 302, headers: { location } });
+  }
+
+  async function failure(promise: Promise<unknown>) {
+    try {
+      await promise;
+    } catch (e) {
+      return e as CanvasSyncError;
+    }
+    throw new Error("expected a rejection");
+  }
+
+  it("returns the calendar text without letting fetch follow redirects itself", async () => {
+    const fetchMock = stubFetch(new Response(ICS));
+    await expect(fetchFeedText(FEED)).resolves.toBe(ICS);
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ redirect: "manual" });
+  });
+
+  it("follows a relative redirect within the allowlist", async () => {
+    const fetchMock = stubFetch(redirect("/other.ics"), new Response(ICS));
+    await expect(fetchFeedText(FEED)).resolves.toBe(ICS);
+    expect(String(fetchMock.mock.calls[1][0])).toBe("https://school.instructure.com/other.ics");
+  });
+
+  it("rejects a redirect to a host outside the allowlist without fetching it", async () => {
+    const fetchMock = stubFetch(redirect("https://evil.com/feed.ics"));
+    const err = await failure(fetchFeedText(FEED));
+    expect(err).toBeInstanceOf(CanvasSyncError);
+    expect(err.status).toBe(400);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up after too many redirects", async () => {
+    stubFetch(...Array.from({ length: 10 }, () => redirect("/again.ics")));
+    const err = await failure(fetchFeedText(FEED));
+    expect(err.status).toBe(502);
+    expect(err.message).toMatch(/redirected too many times/);
+  });
+
+  it("reports an unreachable feed, an error status and a non-calendar body as 502s", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network down")));
+    expect((await failure(fetchFeedText(FEED))).message).toMatch(/Couldn't reach/);
+
+    stubFetch(new Response("nope", { status: 404 }));
+    expect((await failure(fetchFeedText(FEED))).message).toMatch(/\(404\)/);
+
+    stubFetch(new Response("<html></html>"));
+    const err = await failure(fetchFeedText(FEED));
+    expect(err.status).toBe(502);
+    expect(err.message).toMatch(/didn't return a calendar/);
   });
 });

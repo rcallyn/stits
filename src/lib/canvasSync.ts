@@ -168,7 +168,7 @@ export function checkFeedUrl(raw: string): URL {
 
 // Redirects are followed by hand so every hop is re-checked against the
 // allowlist — fetch's automatic following would only have checked the first.
-async function fetchFeedText(feedUrl: string): Promise<string> {
+export async function fetchFeedText(feedUrl: string): Promise<string> {
   let url = checkFeedUrl(feedUrl);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     let res: Response;

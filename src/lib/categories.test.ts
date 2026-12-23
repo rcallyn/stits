@@ -52,6 +52,13 @@ describe("resolveCategoryOrder", () => {
     expect(result[0]).toBe("other");
     expect(result).toHaveLength(DEFAULT_CATEGORY_ORDER.length);
   });
+
+  it("drops duplicate keys so no category appears twice", () => {
+    const result = resolveCategoryOrder(["school", "other", "school"]);
+    expect(result.slice(0, 2)).toEqual(["school", "other"]);
+    expect(result).toHaveLength(DEFAULT_CATEGORY_ORDER.length);
+    expect(new Set(result).size).toBe(result.length);
+  });
 });
 
 describe("moveCategoryInOrder", () => {

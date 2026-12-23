@@ -21,13 +21,14 @@ export function isCategory(value: string): value is Category {
 
 export const DEFAULT_CATEGORY_ORDER: Category[] = CATEGORY_LIST.map(([key]) => key);
 
-// Applies a user's saved order: drops unknown keys and appends any category
+// Applies a user's saved order: drops unknown keys and duplicates (which
+// would otherwise render a category twice) and appends any category
 // missing from it, so newly added categories still show up. An empty saved
 // order means "use the default".
 export function resolveCategoryOrder(stored: Category[]): Category[] {
   if (stored.length === 0) return DEFAULT_CATEGORY_ORDER;
   return [
-    ...stored.filter((c) => DEFAULT_CATEGORY_ORDER.includes(c)),
+    ...stored.filter((c, i) => DEFAULT_CATEGORY_ORDER.includes(c) && stored.indexOf(c) === i),
     ...DEFAULT_CATEGORY_ORDER.filter((c) => !stored.includes(c)),
   ];
 }

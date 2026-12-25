@@ -115,3 +115,27 @@ describe("installDemoFetch", () => {
     expect(storage.data.has("stits:demo-data")).toBe(false);
   });
 });
+
+describe("resetDemo", () => {
+  it("drops the saved sample data and reloads, keeping the demo cookie", async () => {
+    const storage = memoryStorage({ "stits:demo-data": "{}" });
+    const { mod, win, doc } = await setup({ cookie: "stits_demo=1", storage });
+    const reload = vi.fn();
+    Object.assign(win.location, { reload });
+    mod.resetDemo();
+    expect(storage.data.has("stits:demo-data")).toBe(false);
+    expect(doc.cookie).toBe("stits_demo=1");
+    expect(reload).toHaveBeenCalledOnce();
+  });
+});
+
+describe("exitDemo", () => {
+  it("clears the demo cookie and saved data, then loads the home page", async () => {
+    const storage = memoryStorage({ "stits:demo-data": "{}" });
+    const { mod, win, doc } = await setup({ cookie: "stits_demo=1", storage });
+    mod.exitDemo();
+    expect(doc.cookie).toBe("stits_demo=; path=/; max-age=0");
+    expect(storage.data.has("stits:demo-data")).toBe(false);
+    expect(win.location.href).toBe("/");
+  });
+});

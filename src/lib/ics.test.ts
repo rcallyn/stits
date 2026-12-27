@@ -102,4 +102,36 @@ describe("parseIcs", () => {
     const feed = "BEGIN:VCALENDAR\r\nUID:x\r\nSUMMARY:y\r\nDTSTART:20260905T140000Z\r\nEND:VCALENDAR";
     expect(parseIcs(feed)).toEqual([]);
   });
+  it("reads a DTSTART with parameters (TZID) as a floating UTC time", () => {
+    const feed = "BEGIN:VEVENT\r\nUID:event-assignment-8\r\nSUMMARY:Param\r\nDTSTART;TZID=America/New_York:20260905T140000\r\nEND:VEVENT";
+    expect(parseIcs(feed)).toEqual([
+      { kind: "todo", canvasId: "event-assignment-8", title: "Param", dueAtISO: "2026-09-05T14:00:00Z" },
+    ]);
+  });
+
+  it("unfolds a tab-continued line without keeping the tab", () => {
+    const feed = "BEGIN:VEVENT\r\nUID:event-assignment-9\r\nSUMMARY:Long ti\r\n\ttle\r\nDTSTART:20260905T140000Z\r\nEND:VEVENT";
+    expect(parseIcs(feed)[0]).toMatchObject({ title: "Long title" });
+  });
+
+  it("keeps colons inside a value and drops an unparseable DTEND", () => {
+    const feed = [
+      "BEGIN:VEVENT",
+      "UID:event-calendar-event-3",
+      "SUMMARY:Room: 101",
+      "DTSTART:20260905T140000Z",
+      "DTEND:garbage",
+      "END:VEVENT",
+    ].join("\r\n");
+    expect(parseIcs(feed)).toEqual([
+      {
+        kind: "event",
+        canvasId: "event-calendar-event-3",
+        title: "Room: 101",
+        startAtISO: "2026-09-05T14:00:00Z",
+        endAtISO: undefined,
+        allDay: false,
+      },
+    ]);
+  });
 });

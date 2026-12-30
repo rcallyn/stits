@@ -23,11 +23,12 @@ type SaveChanges = {
 type Props = {
   event: ScheduleEvent;
   onSave: (id: string, changes: SaveChanges) => void;
-  onDelete: (id: string) => void;
+  onDelete?: (id: string) => void; // omit when creating a new event
   onClose: () => void;
 };
 
 export default function EventEditModal({ event, onSave, onDelete, onClose }: Props) {
+  const isNew = !onDelete;
   const { labelFor } = useCategoryLabels();
   const [title, setTitle] = useState(event.title);
   const [date, setDate] = useState(event.date);
@@ -71,7 +72,7 @@ export default function EventEditModal({ event, onSave, onDelete, onClose }: Pro
   }
 
   return (
-    <Modal title="Edit event" onClose={onClose}>
+    <Modal title={isNew ? "New event" : "Edit event"} onClose={onClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         {event.isRecurringInstance && (
           <p className="rounded-md bg-black/[.04] px-3 py-2 text-xs text-zinc-500 dark:bg-white/[.06] dark:text-zinc-400">
@@ -85,6 +86,7 @@ export default function EventEditModal({ event, onSave, onDelete, onClose }: Pro
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
+            autoFocus={isNew}
             className={fieldClass}
           />
         </label>
@@ -216,21 +218,23 @@ export default function EventEditModal({ event, onSave, onDelete, onClose }: Pro
         </div>
 
         <div className="mt-2 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => {
-              onDelete(event.id);
-              onClose();
-            }}
-            className="text-sm text-zinc-400 transition-colors hover:text-red-500"
-          >
-            Delete
-          </button>
+          {onDelete && (
+            <button
+              type="button"
+              onClick={() => {
+                onDelete(event.id);
+                onClose();
+              }}
+              className="text-sm text-zinc-400 transition-colors hover:text-red-500"
+            >
+              Delete
+            </button>
+          )}
           <button
             type="submit"
-            className="h-10 rounded-lg bg-[#0071e3] px-4 text-sm font-medium text-white transition-colors hover:bg-[#0077ed] active:bg-[#006edb]"
+            className="ml-auto h-10 rounded-lg bg-[#0071e3] px-4 text-sm font-medium text-white transition-colors hover:bg-[#0077ed] active:bg-[#006edb]"
           >
-            Save
+            {isNew ? "Add event" : "Save"}
           </button>
         </div>
       </form>

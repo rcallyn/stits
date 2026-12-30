@@ -39,6 +39,7 @@ export default function Home() {
   const { overrides: categoryColors } = useCategoryColors();
 
   const [editingEvent, setEditingEvent] = useState<ScheduleEvent | null>(null);
+  const [addingEvent, setAddingEvent] = useState(false);
   const [editingTodo, setEditingTodo] = useState<Todo | null>(null);
   const [selectedDate, setSelectedDate] = useState(todayISODate());
   const [lastAppliedJump, setLastAppliedJump] = useState<string | null>(null);
@@ -246,6 +247,14 @@ export default function Home() {
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() => setAddingEvent(true)}
+              aria-label="Add event"
+              className="shrink-0 whitespace-nowrap rounded-lg bg-[#0071e3] px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#0077ed] active:bg-[#006edb]"
+            >
+              +<span className="hidden sm:inline"> Event</span>
+            </button>
           </div>
         </div>
 
@@ -386,6 +395,13 @@ export default function Home() {
       </div>
       </div>
 
+      {addingEvent && (
+        <EventEditModal
+          event={{ id: "new", title: "", date: selectedDate, time: "" }}
+          onSave={(_id, event) => addEvent(event)}
+          onClose={() => setAddingEvent(false)}
+        />
+      )}
       {editingEvent && (
         <EventEditModal
           event={editingEvent}
